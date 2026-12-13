@@ -4,6 +4,7 @@ import com.stockcomp.common.TokenClaims
 import com.stockcomp.common.TokenData
 import com.stockcomp.leaderboard.LeaderboardEntryDto
 import com.stockcomp.leaderboard.LeaderboardEntryPageDto
+import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.PositiveOrZero
 import org.springframework.http.ResponseEntity
@@ -25,7 +26,7 @@ class LeaderboardController(
     @GetMapping
     fun getAllLeaderboardEntries(
         @RequestParam @PositiveOrZero pageNumber: Int,
-        @RequestParam @Positive pageSize: Int,
+        @RequestParam @Positive @Max(100) pageSize: Int,
     ): ResponseEntity<LeaderboardEntryPageDto> =
         ResponseEntity.ok(leaderboardQueryService.getSortedLeaderboardEntryPage(pageNumber, pageSize))
 

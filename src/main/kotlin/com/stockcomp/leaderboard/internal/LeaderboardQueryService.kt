@@ -20,7 +20,7 @@ class LeaderboardQueryService(
         pageNumber: Int,
         pageSize: Int,
     ): LeaderboardEntryPageDto {
-        val entryPage = leaderboardEntryRepository.findAll(PageRequest.of(pageNumber, pageSize, Sort.by("ranking")))
+        val entryPage = leaderboardEntryRepository.findAll(PageRequest.of(pageNumber, pageSize, Sort.by("ranking", "userId")))
         val userDetailsById = getUserDetailsById(entryPage.content.map { it.userId })
 
         return mapToLeaderboardEntryPageDto(entryPage, userDetailsById)

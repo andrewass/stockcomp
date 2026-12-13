@@ -63,13 +63,42 @@ class LeaderboardOperationsIT
                     .perform(
                         mockMvcGetRequest(basePath)
                             .queryParam("pageNumber", "0")
-                            .queryParam("pageSize", "5"),
+                            .queryParam("pageSize", "100"),
                     ).andExpect(status().isOk)
                     .andReturn()
 
             val response: LeaderboardEntryPageDto = mapper.readValue(result.response.contentAsString)
             assertEquals(1L, response.totalEntriesCount)
             assertTrue(response.entries.isNotEmpty())
+        }
+
+        @Test
+        fun `should order tied leaderboard entries by user id across pages`() {
+            val leaderboard = getOrCreateDefaultLeaderboard()
+            val firstUser = createUser()
+            val secondUser = createUser()
+            for (user in listOf(firstUser, secondUser).sortedByDescending { it.userId }) {
+                val entry = LeaderboardEntry(leaderboard = leaderboard, userId = user.userId)
+                entry.assignRanking(1)
+                leaderboardEntryRepository.save(entry)
+            }
+
+            val entries =
+                (0..1).map { pageNumber ->
+                    val result =
+                        mockMvc
+                            .perform(
+                                mockMvcGetRequest(basePath)
+                                    .queryParam("pageNumber", pageNumber.toString())
+                                    .queryParam("pageSize", "1"),
+                            ).andExpect(status().isOk)
+                            .andReturn()
+                    val response: LeaderboardEntryPageDto = mapper.readValue(result.response.contentAsString)
+                    response.entries.single()
+                }
+
+            assertEquals(listOf(firstUser.userId, secondUser.userId).sorted(), entries.map { it.userDetails.userId })
+            assertEquals(listOf(1, 1), entries.map { it.ranking })
         }
 
         @Test
@@ -276,6 +305,16 @@ class LeaderboardOperationsIT
             val response = mapper.readTree(result.response.contentAsString)
             assertEquals(400, response["status"].asInt())
             assertTrue(response["title"].asText().isNotBlank())
+        }
+
+        @Test
+        fun `should reject a page size above 100`() {
+            mockMvc
+                .perform(
+                    mockMvcGetRequest(basePath)
+                        .queryParam("pageNumber", "0")
+                        .queryParam("pageSize", "101"),
+                ).andExpect(status().isBadRequest)
         }
 
         private fun createContestAwaitingCompletion(contestName: String): Long {
