@@ -16,15 +16,15 @@
 
     <properties>
         <java.version>25</java.version>
-        <kotlin.version>2.4.21</kotlin.version>
+        <kotlin.version>2.5.0</kotlin.version>
         <testcontainers.version>1.21.4</testcontainers.version>
-        <mockk.version>1.14.12</mockk.version>
+        <mockk.version>1.14.13</mockk.version>
         <logstash.version>9.0</logstash.version>
         <jsonwebtoken.version>0.13.0</jsonwebtoken.version>
         <maven.failsafe.version>3.6.1</maven.failsafe.version>
         <maven.surefire.version>3.6.1</maven.surefire.version>
-        <maven.exec.version>3.7.0</maven.exec.version>
-        <jib.version>3.5.2</jib.version>
+        <maven.exec.version>3.8.0</maven.exec.version>
+        <jib.version>3.5.3</jib.version>
         <loki.logback.version>2.1.0</loki.logback.version>
         <shedlock.version>7.12.0</shedlock.version>
         <spring.modulith.version>2.2.0</spring.modulith.version>
