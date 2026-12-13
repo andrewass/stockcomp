@@ -15,6 +15,7 @@ import com.stockcomp.leaderboard.internal.job.LeaderboardJob
 import com.stockcomp.leaderboard.internal.job.LeaderboardJobRepository
 import com.stockcomp.leaderboard.internal.job.LeaderboardJobScheduler
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -22,12 +23,18 @@ import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
+import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
 
 @ControllerIntegrationTest
 class LeaderboardOperationsIT
@@ -39,6 +46,8 @@ class LeaderboardOperationsIT
         private val leaderboardJobRepository: LeaderboardJobRepository,
         private val leaderboardJobScheduler: LeaderboardJobScheduler,
         private val jdbcTemplate: JdbcTemplate,
+        private val leaderboardService: LeaderboardService,
+        private val transactionManager: PlatformTransactionManager,
     ) {
         private val mapper = jacksonObjectMapper()
         private val basePath = "/leaderboard"
@@ -133,6 +142,52 @@ class LeaderboardOperationsIT
                     contestId,
                 ),
             )
+        }
+
+        @Test
+        @Transactional(propagation = Propagation.NOT_SUPPORTED)
+        fun `should serialize completion of different contests`() {
+            val firstContestId = createContestAwaitingCompletion("Concurrent completion A")
+            val secondContestId = createContestAwaitingCompletion("Concurrent completion B")
+            val executor = Executors.newSingleThreadExecutor()
+            val transaction = TransactionTemplate(transactionManager)
+            val initialContestCount = leaderboardRepository.findAll().single().contestCount()
+
+            try {
+                val secondCompletion =
+                    transaction.execute {
+                        leaderboardService.updateLeaderboard(firstContestId)
+
+                        val started = CountDownLatch(1)
+                        executor
+                            .submit {
+                                started.countDown()
+                                leaderboardService.updateLeaderboard(secondContestId)
+                            }.also { completion ->
+                                assertTrue(started.await(5, TimeUnit.SECONDS))
+                                assertThrows(TimeoutException::class.java) { completion.get(250, TimeUnit.MILLISECONDS) }
+                            }
+                    }!!
+
+                secondCompletion.get(10, TimeUnit.SECONDS)
+                assertEquals(initialContestCount + 2, leaderboardRepository.findAll().single().contestCount())
+                assertEquals(
+                    2,
+                    jdbcTemplate.queryForObject(
+                        "select count(*) from t_contest where contest_id in (?, ?) and contest_status = 'COMPLETED'",
+                        Int::class.java,
+                        firstContestId,
+                        secondContestId,
+                    ),
+                )
+            } finally {
+                executor.shutdownNow()
+                assertTrue(executor.awaitTermination(10, TimeUnit.SECONDS))
+                transaction.executeWithoutResult {
+                    jdbcTemplate.update("update t_leaderboard set contest_count = ?", initialContestCount)
+                    jdbcTemplate.update("delete from t_contest where contest_id in (?, ?)", firstContestId, secondContestId)
+                }
+            }
         }
 
         @Test

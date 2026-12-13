@@ -21,7 +21,7 @@ class LeaderboardService(
             return
         }
 
-        val leaderboard = getLeaderboard()
+        val leaderboard = lockLeaderboardForUpdate()
         participantService.rankParticipantsForContest(contestId).forEach { participant ->
             val leaderboardEntry =
                 leaderboardEntryRepository.findByUserId(participant.userId)
@@ -42,8 +42,8 @@ class LeaderboardService(
         contestService.markContestAsCompleted(contestId)
     }
 
-    fun getLeaderboard(): Leaderboard {
-        val leaderboards = leaderboardRepository.findAll()
+    private fun lockLeaderboardForUpdate(): Leaderboard {
+        val leaderboards = leaderboardRepository.findAllForUpdate()
         if (leaderboards.size != 1) {
             throw IllegalStateException("Should only exist 1 leaderboard")
         }
