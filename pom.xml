@@ -25,7 +25,7 @@
         <maven.surefire.version>3.6.1</maven.surefire.version>
         <maven.exec.version>3.8.0</maven.exec.version>
         <jib.version>3.5.3</jib.version>
-        <loki.logback.version>2.1.0</loki.logback.version>
+        <loki.logback.version>2.1.1</loki.logback.version>
         <shedlock.version>7.12.0</shedlock.version>
         <spring.modulith.version>2.2.0</spring.modulith.version>
         <springmockk.version>5.0.1</springmockk.version>
