@@ -21,7 +21,7 @@
         <mockk.version>1.14.13</mockk.version>
         <logstash.version>9.0</logstash.version>
         <jsonwebtoken.version>0.13.0</jsonwebtoken.version>
-        <maven.failsafe.version>3.6.1</maven.failsafe.version>
+        <maven.failsafe.version>3.7.0</maven.failsafe.version>
         <maven.surefire.version>3.6.1</maven.surefire.version>
         <maven.exec.version>3.8.0</maven.exec.version>
         <jib.version>3.5.3</jib.version>
